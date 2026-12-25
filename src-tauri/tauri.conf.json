@@ -1,0 +1,52 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Learning Notes",
+  "version": "1.0.0",
+  "identifier": "com.learningnotes.desktop",
+  "build": {
+    "beforeDevCommand": "node scripts/build-web.mjs",
+    "beforeBuildCommand": "node scripts/build-web.mjs",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "Learning Notes",
+        "width": 1180,
+        "height": 780,
+        "minWidth": 640,
+        "minHeight": 480,
+        "resizable": true,
+        "center": true,
+        "decorations": false,
+        "shadow": true,
+        "visible": false,
+        "backgroundColor": "#1c1c1e"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "createUpdaterArtifacts": true,
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico",
+      "icons/icon.png"
+    ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDdGQjg3RDUxQzk3RDZGOUIKUldTYmIzM0pVWDI0ZjQwYWFxRi9iMjVxZTBrM3VGNERlSU5QeDdkeFRGdXYwcGo5cnJsTWdvNnEK",
+      "endpoints": [
+        "https://github.com/ltcd0475/learning-notes/releases/latest/download/latest.json"
+      ]
+    }
+  }
+}

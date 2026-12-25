@@ -1,0 +1,17 @@
+{
+  "name": "learning-notes",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "build:web": "node scripts/build-web.mjs",
+    "test": "node scripts/test.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "katex": "^0.19.1"
+  }
+}

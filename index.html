@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#0071ec" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <title>Learning Notes</title>
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="./assets/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="shortcut icon" href="./assets/favicon.ico" />
+  <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <script src="./boot.js"></script>
+  <link rel="stylesheet" href="./vendor/katex/katex.min.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body data-mode="write">
+  <div id="app-shell" class="app-shell">
+    <!-- Backdrop for narrow-screen sidebar drawer -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Navigation Sidebar (Liquid Glass functional layer) -->
+    <aside id="sidebar" class="sidebar glass" aria-label="Subjects and notes">
+      <div class="sidebar-top" data-tauri-drag-region>
+        <div class="traffic-lights traffic-lights--sidebar" role="group" aria-label="Window controls">
+          <button type="button" class="traffic-dot traffic-dot--close" data-win-action="close" aria-label="Close window" title="Hide to tray (Ctrl+Alt+N)">
+            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.2 3.2 8.8 8.8M8.8 3.2 3.2 8.8"></path></svg>
+          </button>
+          <button type="button" class="traffic-dot traffic-dot--min" data-win-action="minimize" aria-label="Minimize window" title="Minimize">
+            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.6 6h6.8"></path></svg>
+          </button>
+          <button type="button" class="traffic-dot traffic-dot--max" data-win-action="maximize" aria-label="Maximize or restore window" title="Maximize / Restore">
+            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.2 8.8 8.8 3.2M5.5 3.2h3.3v3.3M3.2 5.5v3.3h3.3"></path></svg>
+          </button>
+        </div>
+        <div class="sidebar-brand" data-tauri-drag-region>
+          <span class="sidebar-brand-dot" aria-hidden="true">
+            <img src="./assets/icon.svg" alt="" width="24" height="24" />
+          </span>
+          <span data-i18n="brandName">Notes</span>
+        </div>
+        <button id="btn-close-sidebar" class="icon-btn" type="button" aria-label="Close sidebar" title="Close sidebar">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+
+      <div class="sidebar-search-wrap">
+        <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.5-3.5"></path>
+        </svg>
+        <input id="search-input" class="sidebar-search" type="search" placeholder="Filter notes…" aria-label="Filter notes" />
+      </div>
+
+      <div class="sidebar-actions">
+        <button id="btn-new-note" class="btn btn--prominent btn--compact" type="button" style="flex:1">
+          <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+          <span data-i18n="newNote">New Note</span>
+        </button>
+        <button id="btn-new-subject" class="btn btn--tinted btn--compact" type="button" title="New subject" aria-label="New subject">
+          <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"></path></svg>
+        </button>
+      </div>
+
+      <nav id="sidebar-nav" class="sidebar-nav" aria-label="Subjects"></nav>
+      <div id="sidebar-resizer" class="sidebar-resizer" role="separator" aria-orientation="vertical" tabindex="0" aria-valuemin="190" aria-valuemax="460" aria-valuenow="260" aria-label="Resize sidebar" title="Drag to resize · Double-click to reset"></div>
+    </aside>
+
+    <!-- Main Content Pane -->
+    <div class="main-pane">
+      <!-- Sticky Toolbar (Liquid Glass functional layer, max 3 logical groups) -->
+      <header class="toolbar glass" data-tauri-drag-region>
+        <div class="toolbar-group toolbar-group--leading" data-tauri-drag-region>
+          <div class="traffic-lights traffic-lights--toolbar" role="group" aria-label="Window controls">
+            <button type="button" class="traffic-dot traffic-dot--close" data-win-action="close" aria-label="Close window" title="Hide to tray (Ctrl+Alt+N)">
+              <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.2 3.2 8.8 8.8M8.8 3.2 3.2 8.8"></path></svg>
+            </button>
+            <button type="button" class="traffic-dot traffic-dot--min" data-win-action="minimize" aria-label="Minimize window" title="Minimize">
+              <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.6 6h6.8"></path></svg>
+            </button>
+            <button type="button" class="traffic-dot traffic-dot--max" data-win-action="maximize" aria-label="Maximize or restore window" title="Maximize / Restore">
+              <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.2 8.8 8.8 3.2M5.5 3.2h3.3v3.3M3.2 5.5v3.3h3.3"></path></svg>
+            </button>
+          </div>
+          <button id="btn-toggle-sidebar" class="icon-btn" type="button" aria-label="Toggle sidebar" title="Toggle sidebar (Ctrl+\)" aria-expanded="true">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="3"></rect>
+              <path d="M9 4v16"></path>
+            </svg>
+          </button>
+          <div class="toolbar-breadcrumb">
+            <span id="crumb-subject" class="crumb-subject"></span>
+            <span id="crumb-sep" aria-hidden="true">/</span>
+            <strong id="crumb-title">Notes</strong>
+          </div>
+          <span id="save-state" class="toolbar-save-state" role="status" aria-live="polite">Saved</span>
+        </div>
+
+        <div class="toolbar-group toolbar-group--center">
+          <div class="segmented" role="group" aria-label="Note view mode">
+            <button type="button" data-mode-btn="write" aria-pressed="true" title="Write mode (Alt+1)" data-i18n="modeWrite">Write</button>
+            <button type="button" data-mode-btn="recall" aria-pressed="false" title="Recall &amp; Spaced Repetition (Alt+2)"><span data-i18n="modeRecall">Recall</span><span id="recall-due-badge" class="mode-due-badge" hidden></span></button>
+            <button type="button" data-mode-btn="filter" aria-pressed="false" title="Filter key items (Alt+3)" data-i18n="modeFilter">Filter</button>
+            <button type="button" data-mode-btn="mindmap" aria-pressed="false" title="Auto Mindmap (Alt+4)" data-i18n="modeMindmap">Mindmap</button>
+          </div>
+        </div>
+
+        <div class="toolbar-group toolbar-group--trailing">
+          <div class="toolbar-history" role="group" aria-label="Undo and redo">
+            <button id="btn-undo" class="icon-btn" type="button" aria-label="Undo" title="Undo (Ctrl+Z)" disabled>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 14 4 9l5-5"></path>
+                <path d="M4 9h11a5 5 0 0 1 0 10h-2"></path>
+              </svg>
+            </button>
+            <button id="btn-redo" class="icon-btn" type="button" aria-label="Redo" title="Redo (Ctrl+Y)" disabled>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m15 14 5-5-5-5"></path>
+                <path d="M20 9H9a5 5 0 0 0 0 10h2"></path>
+              </svg>
+            </button>
+          </div>
+
+          <div id="pomodoro-wrap" class="pomo-wrap" hidden>
+            <button id="pomodoro-pill" class="pomo-pill" type="button" aria-pressed="false" data-i18n-title="pomoStartPause" title="Start / Pause Pomodoro">
+              <span class="pomo-dot" aria-hidden="true"></span>
+              <span id="pomodoro-time" class="pomo-time">25:00</span>
+            </button>
+            <button id="pomodoro-menu-btn" class="pomo-menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" data-i18n-aria="pomoOptions" aria-label="Pomodoro options">▾</button>
+            <div id="pomodoro-popover" class="popover-menu pomo-popover" role="menu" hidden></div>
+          </div>
+
+          <button id="btn-theme" class="icon-btn" type="button" aria-label="Toggle Light or Dark mode" title="Toggle Light / Dark mode">
+            <svg id="theme-icon-sun" class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <svg id="theme-icon-moon" class="icon" viewBox="0 0 24 24" aria-hidden="true" style="display:none">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+          </button>
+
+          <button id="btn-sketch" class="icon-btn" type="button" aria-label="Sketch pad" title="Draw vector sketch">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"></path>
+            </svg>
+            <span class="btn-label" data-i18n="sketch">Sketch</span>
+          </button>
+
+          <button id="btn-symbols" class="icon-btn" type="button" aria-label="Symbols and LaTeX" title="Symbols &amp; LaTeX">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M18 5H7l6 7-6 7h11"></path>
+            </svg>
+            <span class="btn-label" data-i18n="symbols">Symbols</span>
+          </button>
+
+          <div class="menu-anchor">
+            <button id="btn-more" class="icon-btn" type="button" aria-label="More options" title="More options" aria-haspopup="menu" aria-expanded="false">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"></circle>
+                <circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"></circle>
+                <circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"></circle>
+              </svg>
+            </button>
+            <div id="more-menu" class="popover-menu" role="menu" hidden>
+              <button type="button" class="menu-item" role="menuitem" data-action="cycle-theme">
+                <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+                </svg>
+                <span data-i18n="appearance">Appearance</span>
+                <span id="theme-menu-label" class="menu-item-meta">Auto</span>
+              </button>
+              <button type="button" class="menu-item" role="menuitem" data-action="toggle-lang">
+                <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path>
+                </svg>
+                <span data-i18n="language">Language</span>
+                <span id="lang-menu-label" class="menu-item-meta">English</span>
+              </button>
+              <button type="button" class="menu-item" role="menuitem" data-action="shortcuts">
+                <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                  <path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M8 13h.01M12 13h.01M16 13h.01M7 16h10"></path>
+                </svg>
+                <span data-i18n="shortcutsSettings">Keyboard Shortcuts…</span>
+              </button>
+              <div class="menu-sep" role="separator"></div>
+              <button type="button" class="menu-item" role="menuitem" data-action="export-md">
+                <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path>
+                </svg>
+                <span data-i18n="exportMd">Export Markdown (.md)</span>
+              </button>
+              <button type="button" class="menu-item" role="menuitem" data-action="import-md">
+                <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 21V9m0 0-4 4m4-4 4 4M4 7V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2"></path>
+                </svg>
+                <span data-i18n="importMd">Import .md File</span>
+              </button>
+              <button type="button" class="menu-item" role="menuitem" data-action="sync-folder">
+                <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"></path>
+                </svg>
+                <span id="sync-folder-label">Sync to Folder…</span>
+              </button>
+              <button type="button" class="menu-item" role="menuitem" data-action="backup-json">
+                <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path>
+                </svg>
+                <span data-i18n="backupJson">Backup All (.json)</span>
+              </button>
+              <button type="button" class="menu-item" role="menuitem" data-action="restore-json">
+                <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 21V9m0 0-4 4m4-4 4 4M4 7V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2"></path>
+                </svg>
+                <span data-i18n="restoreJson">Restore Backup (.json)</span>
+              </button>
+              <button type="button" class="menu-item" role="menuitem" data-action="print">
+                <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6Z"></path>
+                </svg>
+                <span data-i18n="printPdf">Print or Save PDF</span>
+              </button>
+              <button type="button" class="menu-item" role="menuitem" data-action="export-subject-pdf">
+                <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                </svg>
+                <span data-i18n="menuExportSubjectPdf">Export Subject Study Book (PDF)…</span>
+              </button>
+              <button type="button" class="menu-item" role="menuitem" data-action="export-anki">
+                <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+                  <path d="M3 10h18M9 15h6"></path>
+                </svg>
+                <span data-i18n="menuExportAnki">Export Anki Flashcards (.tsv)…</span>
+              </button>
+              <div class="menu-sep" role="separator"></div>
+              <button type="button" class="menu-item" role="menuitem" data-action="duplicate-note">
+                <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="9" y="9" width="11" height="11" rx="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span data-i18n="duplicateNote">Duplicate Note</span>
+              </button>
+              <button type="button" class="menu-item" role="menuitem" data-action="move-note">
+                <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"></path>
+                  <path d="m10 13 4 0m0 0-2-2m2 2-2 2"></path>
+                </svg>
+                <span data-i18n="moveNote">Move to Subject…</span>
+              </button>
+              <button type="button" class="menu-item" role="menuitem" data-action="rename-subject">
+                <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                </svg>
+                <span data-i18n="manageSubject">Rename / Delete Subject…</span>
+              </button>
+              <button type="button" class="menu-item" role="menuitem" data-action="clean-images">
+                <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                  <circle cx="8.5" cy="9.5" r="1.5"></circle>
+                  <path d="m21 15-5-5L5 20"></path>
+                </svg>
+                <span data-i18n="cleanImages">Clean Unused Images…</span>
+              </button>
+              <button type="button" class="menu-item" role="menuitem" data-action="check-update">
+                <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                  <path d="M21 3v6h-6"></path>
+                </svg>
+                <span data-i18n="checkUpdate">Check for Updates…</span>
+              </button>
+              <button type="button" class="menu-item" role="menuitem" data-action="toggle-zen">
+                <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+                </svg>
+                <span data-i18n="menuZenMode">Zen Mode</span>
+              </button>
+              <button type="button" class="menu-item" role="menuitem" data-action="toggle-pomodoro">
+                <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="13" r="8"></circle>
+                  <path d="M12 9v4l2.5 2.5M9 2h6"></path>
+                </svg>
+                <span data-i18n="menuPomodoro">Pomodoro Timer</span>
+              </button>
+              <div class="menu-sep" role="separator"></div>
+              <button type="button" class="menu-item is-danger" role="menuitem" data-action="delete-note">
+                <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"></path>
+                </svg>
+                <span data-i18n="deleteNote">Delete Note…</span>
+              </button>
+              <div id="menu-version" class="menu-version" aria-label="App version">v1.0.0</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Paper Workspace (Content layer: standard material, NO glass) -->
+      <main id="workspace" class="workspace">
+        <!-- Floating In-Note Find Bar (Ctrl+F) -->
+        <div id="find-bar" class="find-bar glass" role="search" aria-label="Find in current note" hidden>
+          <svg class="icon icon--sm find-bar-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+          <input id="find-input" class="find-input" type="search" placeholder="Find in note…" autocomplete="off" />
+          <span id="find-count" class="find-count" aria-live="polite">0 / 0</span>
+          <button id="find-prev" class="find-nav-btn" type="button" title="Previous match (Shift+Enter)" aria-label="Previous match">
+            <svg class="icon icon--xs" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg>
+          </button>
+          <button id="find-next" class="find-nav-btn" type="button" title="Next match (Enter)" aria-label="Next match">
+            <svg class="icon icon--xs" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+          </button>
+          <button id="find-close" class="find-nav-btn" type="button" title="Close (Esc)" aria-label="Close find bar">
+            <svg class="icon icon--xs" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+          </button>
+        </div>
+        <div id="split-layout" class="split-layout">
+          <div id="paper-wrap" class="paper-wrap">
+            <article id="paper" class="paper" aria-label="Lecture note page"></article>
+          </div>
+          <div id="split-resizer" class="split-resizer" role="separator" aria-orientation="vertical" tabindex="0" aria-valuemin="28" aria-valuemax="72" aria-valuenow="50" aria-label="Resize split view" hidden></div>
+          <aside id="split-pane" class="split-pane" aria-label="Reference note" hidden></aside>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <button id="zen-exit-btn" class="zen-exit-btn" type="button" hidden></button>
+  <div id="book-print-root" class="book-print-root" aria-hidden="true"></div>
+
+  <!-- Narrow-viewport floating Tab Bar (< 900px, Liquid Glass) -->
+  <nav class="tabbar glass" aria-label="Switch mode">
+    <button type="button" class="tab" data-mode-btn="write" aria-current="page">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+      <span data-i18n="modeWrite">Write</span>
+    </button>
+    <button type="button" class="tab" data-mode-btn="recall">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+      <span data-i18n="modeRecall">Recall</span>
+    </button>
+    <button type="button" class="tab" data-mode-btn="filter">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7v6l-4 2v-8Z"></path></svg>
+      <span data-i18n="modeFilter">Filter</span>
+    </button>
+    <button type="button" class="tab" data-mode-btn="mindmap">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.5"></circle><circle cx="19" cy="6" r="2.5"></circle><circle cx="19" cy="18" r="2.5"></circle><path d="M7.5 11.2 16.5 6.8M7.5 12.8l9 4.4"></path></svg>
+      <span data-i18n="modeMindmap">Mindmap</span>
+    </button>
+  </nav>
+
+  <!-- Hidden file inputs for importing .md, images, and restoring .json backup -->
+  <input id="file-import-input" type="file" accept=".md,.markdown,text/markdown,text/plain" class="visually-hidden" />
+  <input id="image-import-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="visually-hidden" />
+  <input id="backup-import-input" type="file" accept=".json,application/json" class="visually-hidden" />
+
+  <!-- Reusable Modal Sheet -->
+  <div id="sheet-backdrop" class="sheet-backdrop" hidden>
+    <div id="sheet-dialog" class="sheet-dialog" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <h2 id="sheet-title">Symbols</h2>
+        <button id="btn-close-sheet" class="icon-btn" type="button" aria-label="Close dialog">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <div id="sheet-body" class="sheet-body"></div>
+    </div>
+  </div>
+
+  <!-- Command Palette (Ctrl+K / Ctrl+Shift+P) -->
+  <div id="cmd-backdrop" class="cmd-backdrop" hidden>
+    <div id="cmd-dialog" class="cmd-dialog glass" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div class="cmd-header">
+        <svg class="icon icon--sm cmd-search-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.5-3.5"></path>
+        </svg>
+        <input id="cmd-input" class="cmd-input" type="text" role="combobox" aria-autocomplete="list" aria-controls="cmd-list" aria-expanded="false" placeholder="Search notes or type &gt; for commands…" autocomplete="off" spellcheck="false" />
+        <kbd class="cmd-esc-kbd">Esc</kbd>
+      </div>
+      <div id="cmd-list" class="cmd-list" role="listbox" aria-label="Search results and commands"></div>
+      <div id="cmd-footer" class="cmd-footer"></div>
+    </div>
+  </div>
+
+  <!-- Image Lightbox -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Zoomed image" hidden>
+    <div class="lightbox-actions">
+      <button id="btn-lightbox-edit" class="btn btn--prominent btn--compact" type="button" hidden data-i18n="editSketch">Edit Sketch</button>
+      <button id="btn-close-lightbox" class="lightbox-close" type="button" aria-label="Close image preview">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+      </button>
+    </div>
+    <img id="lightbox-img" class="lightbox-img" src="" alt="" />
+    <div id="lightbox-caption" class="lightbox-caption" hidden></div>
+  </div>
+
+  <!-- Vector Sketch Pad Modal -->
+  <div id="sketch-backdrop" class="sketch-backdrop" hidden>
+    <div id="sketch-dialog" class="sketch-dialog" role="dialog" aria-modal="true" aria-labelledby="sketch-title">
+      <div class="sketch-header">
+        <h2 id="sketch-title" data-i18n="sketchTitle">Vector Sketch</h2>
+        <div class="sketch-header-actions">
+          <button id="sketch-undo" class="icon-btn" type="button" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
+            <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"></path><path d="M4 9h11a5 5 0 0 1 0 10h-2"></path></svg>
+          </button>
+          <button id="sketch-redo" class="icon-btn" type="button" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>
+            <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"></path><path d="M20 9H9a5 5 0 0 0 0 10h2"></path></svg>
+          </button>
+          <button id="sketch-grid" class="icon-btn is-active" type="button" title="Toggle dot grid" aria-label="Toggle dot grid" aria-pressed="true">
+            <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="6" cy="6" r="1.4" fill="currentColor" stroke="none"></circle>
+              <circle cx="12" cy="6" r="1.4" fill="currentColor" stroke="none"></circle>
+              <circle cx="18" cy="6" r="1.4" fill="currentColor" stroke="none"></circle>
+              <circle cx="6" cy="12" r="1.4" fill="currentColor" stroke="none"></circle>
+              <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"></circle>
+              <circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none"></circle>
+              <circle cx="6" cy="18" r="1.4" fill="currentColor" stroke="none"></circle>
+              <circle cx="12" cy="18" r="1.4" fill="currentColor" stroke="none"></circle>
+              <circle cx="18" cy="18" r="1.4" fill="currentColor" stroke="none"></circle>
+            </svg>
+          </button>
+          <button id="sketch-clear" class="btn btn--plain btn--compact" type="button" data-i18n="sketchClear">Clear</button>
+          <button id="sketch-cancel" class="btn btn--neutral btn--compact" type="button" data-i18n="cancel">Cancel</button>
+          <button id="sketch-save" class="btn btn--prominent btn--compact" type="button" data-i18n="sketchInsert">Insert</button>
+        </div>
+      </div>
+
+      <div class="sketch-toolbar">
+        <div class="sketch-tools" role="group" aria-label="Drawing tools">
+          <button type="button" class="sketch-tool-btn" data-sketch-tool="select" title="Select &amp; Move (V)" aria-label="Select and Move" aria-pressed="false">
+            <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 14 8-6.5 1.8L10 19Z"></path></svg>
+          </button>
+          <button type="button" class="sketch-tool-btn is-active" data-sketch-tool="pen" title="Pen (P)" aria-label="Pen" aria-pressed="true">
+            <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+          </button>
+          <button type="button" class="sketch-tool-btn" data-sketch-tool="line" title="Line (L)" aria-label="Line" aria-pressed="false">
+            <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5"></path></svg>
+          </button>
+          <button type="button" class="sketch-tool-btn" data-sketch-tool="arrow" title="Arrow (A)" aria-label="Arrow" aria-pressed="false">
+            <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5"></path><path d="M11 5h8v8"></path></svg>
+          </button>
+          <button type="button" class="sketch-tool-btn" data-sketch-tool="rect" title="Rectangle (R)" aria-label="Rectangle" aria-pressed="false">
+            <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="2"></rect></svg>
+          </button>
+          <button type="button" class="sketch-tool-btn" data-sketch-tool="ellipse" title="Circle / Ellipse (O)" aria-label="Circle or Ellipse" aria-pressed="false">
+            <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="8" ry="6"></ellipse></svg>
+          </button>
+          <button type="button" class="sketch-tool-btn" data-sketch-tool="text" title="Text (T)" aria-label="Text" aria-pressed="false">
+            <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M12 6v13M9 19h6"></path></svg>
+          </button>
+          <button type="button" class="sketch-tool-btn" data-sketch-tool="eraser" title="Eraser (E)" aria-label="Eraser" aria-pressed="false">
+            <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4.3-4.3a2 2 0 0 1 0-2.8l9.6-9.6a2 2 0 0 1 2.8 0l5.6 5.6a2 2 0 0 1 0 2.8L13 21Z"></path><path d="M22 21H7"></path></svg>
+          </button>
+        </div>
+
+        <div class="sketch-style-group">
+          <div id="sketch-colors" class="sketch-colors" role="group" aria-label="Ink color"></div>
+          <div class="sketch-widths" role="group" aria-label="Stroke width">
+            <button type="button" class="sketch-width-btn is-active" data-sketch-width="2" title="Thin" aria-label="Thin stroke" aria-pressed="true"><span style="height:2px"></span></button>
+            <button type="button" class="sketch-width-btn" data-sketch-width="3.5" title="Medium" aria-label="Medium stroke" aria-pressed="false"><span style="height:4px"></span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sketch-stage" id="sketch-stage">
+        <canvas id="sketch-canvas" class="sketch-canvas" width="800" height="480"></canvas>
+        <input id="sketch-text-input" class="sketch-text-input" type="text" hidden autocomplete="off" />
+      </div>
+
+      <p id="sketch-hint" class="sketch-hint"></p>
+    </div>
+  </div>
+
+  <!-- Non-blocking Toast with optional Undo -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toast-text"></span>
+    <button id="toast-undo" class="toast-undo" type="button" hidden>Undo</button>
+  </div>
+
+  <script defer src="./vendor/katex/katex.min.js"></script>
+  <script defer src="./v2-engines.js"></script>
+  <script defer src="./app.js"></script>
+</body>
+</html>

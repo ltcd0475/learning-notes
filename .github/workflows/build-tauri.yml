@@ -1,0 +1,130 @@
+name: Build & Release Tauri App
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: false
+        default: "v1.0.0"
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tauri-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run automated test suite
+        run: npm test
+
+  release:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: "windows-latest"
+            args: ""
+          - platform: "macos-latest"
+            args: ""
+          - platform: "ubuntu-22.04"
+            args: ""
+
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install Linux dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Build and publish GitHub Release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.event.inputs.tag || github.ref_name }}
+          releaseName: "Learning Notes ${{ github.event.inputs.tag || github.ref_name }}"
+          releaseBody: "Native Tauri v2 builds for Windows (.msi / -setup.exe / portable LearningNotes.exe), macOS (.dmg), and Linux (.AppImage / .deb)."
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true
+          args: ${{ matrix.args }}
+
+      - name: Update portable LearningNotes.exe on main and attach to Release
+        if: matrix.platform == 'windows-latest'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          $exeSrc = "src-tauri\target\release\learning-notes.exe"
+          if (-not (Test-Path $exeSrc)) {
+            throw "Tauri binary not found at $exeSrc"
+          }
+          $tempExe = Join-Path $env:RUNNER_TEMP "LearningNotes.exe"
+          Copy-Item $exeSrc $tempExe -Force
+
+          # Attach portable LearningNotes.exe directly to the GitHub Release and mark as Latest
+          gh release upload "$env:RELEASE_TAG" "$tempExe" --clobber
+          gh release edit "$env:RELEASE_TAG" --latest
+
+          # Replace portable LearningNotes.exe and bump README download links on main
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout main
+          git pull --rebase origin main
+          Copy-Item $tempExe "LearningNotes.exe" -Force
+          $ver = $env:RELEASE_TAG.TrimStart('v')
+          $readme = Get-Content "README.md" -Raw
+          $updatedReadme = $readme `
+            -replace '/releases/download/v[0-9]+\.[0-9]+\.[0-9]+/', "/releases/download/$env:RELEASE_TAG/" `
+            -replace 'Learning\.Notes_[0-9]+\.[0-9]+\.[0-9]+_', "Learning.Notes_${ver}_" `
+            -replace 'Learning\.Notes-[0-9]+\.[0-9]+\.[0-9]+-', "Learning.Notes-${ver}-"
+          if ($updatedReadme -ne $readme) {
+            Set-Content -Path "README.md" -Value $updatedReadme -NoNewline
+          }
+          git add LearningNotes.exe README.md
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m "chore: update portable LearningNotes.exe and README links for $env:RELEASE_TAG"
+            git push origin main
+          } else {
+            Write-Host "LearningNotes.exe and README already up to date."
+          }
